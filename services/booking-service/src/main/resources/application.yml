@@ -1,0 +1,45 @@
+# Default profile: runs with ZERO infrastructure (embedded H2 + in-memory seat lock).
+# Use the "docker" profile for PostgreSQL + Redis (see ../../docker-compose.yml).
+spring:
+  application:
+    name: booking-service
+  threads:
+    virtual:
+      enabled: true            # Java 21 virtual threads for request handling
+  jpa:
+    open-in-view: false        # no lazy loading from controllers; transactions stay in the service layer
+    hibernate:
+      ddl-auto: validate       # Flyway owns the schema, Hibernate only checks it matches the entities
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  data:
+    redis:
+      repositories:
+        enabled: false
+
+server:
+  port: 8181                   # 8081 is often taken on corporate laptops (e.g. McAfee agent); override with SERVER_PORT
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  health:
+    redis:
+      enabled: false           # Redis is not used by the default (in-memory) profile
+
+ticketrush:
+  lock:
+    provider: in-memory        # in-memory | redis
+  booking:
+    hold-ttl: PT5M
+    max-seats-per-hold: 6
+    expiry-batch-size: 100
+  expiry-job:
+    enabled: true
+    interval: PT30S
+  demo-data:
+    enabled: true
